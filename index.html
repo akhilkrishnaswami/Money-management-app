@@ -1,0 +1,1556 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#091326">
+<title>My Wallet</title>
+
+<style>
+:root{
+ --bg:#091326;--panel:#111f38;--panel2:#172945;
+ --blue:#54a9ff;--text:#edf4ff;--muted:#8fa3c2;
+ --green:#31d69a;--red:#ff6b75;--border:#263b5c;
+ --orange:#ffad55;--purple:#b18aff;--pink:#f17fbd;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;padding-bottom:85px
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+header{
+ padding:20px 18px 14px;display:flex;
+ align-items:center;justify-content:space-between
+}
+.brand{font-size:19px;font-weight:800;letter-spacing:1.5px}
+.brand span{color:var(--blue)}
+main{max-width:650px;margin:auto;padding:0 15px}
+.page{display:none}
+.page.active{display:block}
+h2{font-size:21px;margin:14px 0 17px}
+h3{font-size:15px;margin:0 0 12px}
+.muted{color:var(--muted);font-size:12px}
+.card{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:18px;padding:17px;margin-bottom:14px
+}
+.total-card{
+ background:linear-gradient(135deg,#173b69,#142748);
+ border:1px solid #315781;padding:20px;
+ border-radius:20px;margin-bottom:15px
+}
+.total-label{font-size:13px;color:#c3d8f5}
+.total-value{font-size:30px;font-weight:800;margin:9px 0 18px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.summary>div{background:#0d1c33a8;padding:12px;border-radius:13px}
+.summary strong{display:block;font-size:17px;margin-top:6px}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.blue{color:var(--blue)}
+.orange{color:var(--orange)}
+.purple{color:var(--purple)}
+.account-row,.transaction-row,.loan-row{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:10px;padding:12px 0;border-bottom:1px solid var(--border)
+}
+.account-row:last-child,.transaction-row:last-child{border:0}
+.account-icon{
+ width:42px;height:42px;background:var(--panel2);
+ display:grid;place-items:center;border-radius:14px;font-size:21px
+}
+.row-left{display:flex;align-items:center;gap:11px;min-width:0}
+.row-title{font-size:14px;font-weight:700}
+.row-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.amount{font-weight:800;white-space:nowrap;font-size:14px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0}
+.primary,.secondary,.danger{
+ border:0;border-radius:13px;padding:14px;font-weight:700;color:white
+}
+.primary{background:#2479d3}
+.secondary{background:var(--panel2);border:1px solid var(--border)}
+.danger{background:#8e303c}
+.full{width:100%}
+
+/* HOME DASHBOARD ACTION BUTTON COLOURS */
+.actions .add-expense-btn{
+ background:#e74450 !important;
+ color:#ffffff !important;
+ border:1px solid #ff6874 !important;
+}
+.actions .add-income-btn{
+ background:#12a765 !important;
+ color:#ffffff !important;
+ border:1px solid #31d69a !important;
+}
+.actions .add-expense-btn:active{background:#c93643 !important}
+.actions .add-income-btn:active{background:#0d8751 !important}
+
+.category-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.category{
+ background:var(--panel2);border:1px solid var(--border);
+ color:var(--text);padding:12px 5px;border-radius:12px;font-size:12px
+}
+.category.selected{border:2px solid var(--blue);background:#1d4169}
+.bottom-nav{
+ position:fixed;bottom:0;left:0;right:0;background:#0d1a30;
+ border-top:1px solid var(--border);display:flex;
+ justify-content:space-around;padding:10px 3px 12px;z-index:10
+}
+.nav-btn{
+ border:0;background:none;color:var(--muted);font-size:10px;
+ display:flex;flex-direction:column;align-items:center;gap:5px
+}
+.nav-btn b{font-size:20px;font-weight:400}
+.nav-btn.active{color:var(--blue)}
+.nav-btn[data-page="home"].active{color:#54a9ff}
+.nav-btn[data-page="transactions"].active{color:var(--orange)}
+.nav-btn[data-page="transfer"].active{color:#40d9cf}
+.nav-btn[data-page="charts"].active{color:var(--purple)}
+.nav-btn[data-page="settings"].active{color:var(--pink)}
+input,select,textarea{
+ width:100%;background:#0b1930;color:var(--text);
+ border:1px solid var(--border);padding:13px;border-radius:11px;
+ outline:none;margin:6px 0 13px
+}
+label{font-size:12px;color:#b8c8df}
+textarea{min-height:65px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tile{
+ width:100%;text-align:left;background:var(--panel);color:var(--text);
+ border:1px solid var(--border);border-radius:16px;
+ padding:17px;margin-bottom:11px
+}
+.tile strong{display:block;font-size:15px;margin-bottom:6px}
+.tile span{font-size:12px;color:var(--muted)}
+.tile .tile-icon{font-size:25px;margin-bottom:10px;display:block}
+.modal{
+ display:none;position:fixed;inset:0;background:#000b;
+ z-index:20;overflow:auto;padding:18px
+}
+.modal.show{display:block}
+.modal-box{
+ max-width:520px;margin:25px auto;background:var(--panel);
+ border:1px solid var(--border);border-radius:19px;padding:19px
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.close{border:0;background:var(--panel2);color:white;border-radius:9px;padding:8px 12px}
+.form-actions{display:flex;gap:9px;margin-top:10px}
+.form-actions button{flex:1}
+.filter-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pill{font-size:10px;padding:5px 8px;border-radius:8px;background:var(--panel2);color:var(--muted)}
+.notice{
+ background:#253b5b;border:1px solid #49668e;padding:13px;
+ border-radius:13px;font-size:12px;margin-bottom:14px
+}
+.bar-line{display:flex;align-items:center;gap:9px;margin:12px 0}
+.bar-name{width:90px;font-size:12px;overflow:hidden}
+.bar-track{height:9px;background:#263a57;border-radius:8px;flex:1;overflow:hidden}
+.bar-fill{height:100%;background:var(--blue);border-radius:8px}
+.small-btn{
+ border:1px solid var(--border);background:var(--panel2);
+ color:var(--text);padding:7px 9px;border-radius:8px;font-size:11px
+}
+.footer{text-align:center;color:#6e83a4;font-size:11px;padding:22px}
+.empty{text-align:center;color:var(--muted);padding:25px;font-size:13px}
+hr{border:0;border-top:1px solid var(--border);margin:15px 0}
+
+/* Dashboard category ranking */
+.home-category{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:10px;padding:11px 0;border-bottom:1px solid var(--border)
+}
+.home-category:last-child{border:0}
+.rank-number{
+ width:27px;height:27px;border-radius:9px;background:#203c60;
+ display:grid;place-items:center;font-size:12px;font-weight:800;color:#a9d3ff
+}
+
+/* Lend List tile */
+.lend-tile{
+ background:linear-gradient(135deg,#183c55,#10283f);
+ border:1px solid #28718a;border-radius:19px;
+ padding:17px;margin:17px 0
+}
+.lend-heading{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.lend-heading-icon{
+ width:42px;height:42px;border-radius:13px;
+ background:#1e5265;display:grid;place-items:center;font-size:22px
+}
+.lend-heading h3{color:#69ddec;margin:0 0 4px}
+.lend-heading p{color:#a4c9d5;font-size:11px;margin:0}
+.loan-row{
+ border:1px solid #31536b;border-radius:13px;
+ background:#0d2135;padding:12px;margin-top:10px
+}
+.outstanding-balance{
+ color:#071b2d;background:#69d9e8;display:inline-block;
+ padding:6px 9px;border-radius:7px;font-weight:900;
+ font-size:12px;margin-top:7px
+}
+.payback-btn{
+ background:#15965f;color:white;border:1px solid #2bc58e;
+ border-radius:9px;padding:9px 12px;font-weight:800;font-size:12px
+}
+
+/* Charts */
+.chart-hero{
+ background:linear-gradient(135deg,#29245c,#173b69);
+ border:1px solid #514b91;border-radius:19px;padding:17px;margin-bottom:14px
+}
+.chart-hero h3{color:#d7c8ff}
+.chart-period-label{font-size:11px;color:#c2b8ec;margin-bottom:6px}
+.chart-total{font-size:27px;font-weight:900;margin:5px 0}
+.chart-subtitle{font-size:11px;color:#b9b7df}
+.chart-card{
+ background:linear-gradient(145deg,#14233e,#111d34);
+ border:1px solid #344566;border-radius:18px;padding:17px;margin-bottom:14px
+}
+.chart-card h3{margin-bottom:15px}
+.donut-wrap{
+ display:flex;align-items:center;justify-content:center;
+ gap:18px;flex-wrap:wrap;padding:8px 0 15px
+}
+.donut{
+ width:190px;height:190px;border-radius:50%;
+ position:relative;flex-shrink:0;
+ background:conic-gradient(#263a57 0deg 360deg)
+}
+.donut:after{
+ content:"";position:absolute;inset:34px;background:#111f38;
+ border-radius:50%;border:1px solid #2b3e5c
+}
+.donut-center{
+ position:absolute;z-index:1;inset:0;display:flex;
+ flex-direction:column;align-items:center;justify-content:center
+}
+.donut-center strong{font-size:18px}
+.donut-center span{font-size:10px;color:var(--muted);margin-top:4px}
+.chart-legend{flex:1;min-width:145px}
+.legend-item{
+ display:flex;align-items:center;gap:8px;
+ font-size:11px;margin:9px 0
+}
+.legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.legend-item span:last-child{margin-left:auto;color:#dce8fb;font-weight:700}
+.chart-category{
+ display:flex;align-items:center;justify-content:space-between;
+ gap:8px;padding:11px 0;border-bottom:1px solid var(--border)
+}
+.chart-category:last-child{border:0}
+.chart-category button{
+ border:0;background:none;color:#dceaff;text-align:left;
+ padding:0;font-weight:700;font-size:12px
+}
+.chart-category small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.month-bars{
+ display:flex;align-items:flex-end;gap:8px;height:155px;
+ padding:12px 2px 0;border-bottom:1px solid #354762
+}
+.month-column{
+ flex:1;display:flex;flex-direction:column;
+ align-items:center;justify-content:flex-end;height:100%;gap:6px
+}
+.month-column .month-value{font-size:9px;color:#bdcce2;white-space:nowrap}
+.month-column .month-bar{
+ width:70%;min-height:3px;border-radius:7px 7px 2px 2px;
+ background:linear-gradient(180deg,#d18aff,#6557d9)
+}
+.month-column .month-label{font-size:10px;color:var(--muted)}
+.insight-box{
+ background:#1b2d4a;border:1px solid #334c70;
+ border-radius:13px;padding:12px;margin:8px 0
+}
+.insight-box strong{display:block;font-size:15px;margin-top:5px}
+.insight-label{font-size:11px;color:var(--muted)}
+.chart-detail-row{
+ padding:11px 0;border-bottom:1px solid var(--border);
+ display:flex;justify-content:space-between;gap:10px;font-size:12px
+}
+.chart-detail-row:last-child{border:0}
+@media(max-width:380px){
+ .category-grid{grid-template-columns:repeat(2,1fr)}
+ .total-value{font-size:25px}
+ .donut{width:165px;height:165px}
+ .donut:after{inset:30px}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="brand">◈ MY <span>WALLET</span></div>
+ <div class="muted" id="todayLabel"></div>
+</header>
+
+<main>
+ <!-- HOME -->
+ <section class="page active" id="home">
+  <div id="closingReminder"></div>
+
+  <div class="total-card">
+   <div class="total-label">Total Balance</div>
+   <div class="total-value" id="totalBalance">₹0</div>
+   <div class="summary">
+    <div>
+     <span class="muted">↗ Income This Month</span>
+     <strong class="green" id="homeIncome">₹0</strong>
+    </div>
+    <div>
+     <span class="muted">↘ Expenses This Month</span>
+     <strong class="red" id="homeExpense">₹0</strong>
+    </div>
+   </div>
+  </div>
+
+  <div class="card">
+   <h3>Account Balances</h3>
+   <div id="homeAccounts"></div>
+  </div>
+
+  <div class="actions">
+   <button class="primary add-expense-btn" onclick="openExpense()">＋ Add Expense</button>
+   <button class="primary add-income-btn" onclick="openIncome()">＋ Add Income</button>
+  </div>
+
+  <div class="card">
+   <h3>Top 5 Expense Categories</h3>
+   <div class="muted" style="margin-bottom:10px">This month's highest spending</div>
+   <div id="homeCategories"></div>
+  </div>
+ </section>
+
+ <!-- TRANSACTIONS -->
+ <section class="page" id="transactions">
+  <h2>Transactions</h2>
+  <div class="card">
+   <div class="filter-row">
+    <div><label>Transaction type</label>
+     <select id="filterType" onchange="renderTransactions()">
+      <option value="all">All types</option>
+      <option value="expense">Expenses</option>
+      <option value="income">Income</option>
+      <option value="transfer">Transfers</option>
+      <option value="lend">Lending</option>
+      <option value="repayment">Repayments</option>
+      <option value="adjustment">Adjustments</option>
+     </select>
+    </div>
+    <div><label>Sort</label>
+     <select id="sortOrder" onchange="renderTransactions()">
+      <option value="new">Newest first</option>
+      <option value="old">Oldest first</option>
+     </select>
+    </div>
+   </div>
+   <div class="filter-row">
+    <div><label>From date</label><input type="date" id="filterFrom" onchange="renderTransactions()"></div>
+    <div><label>To date</label><input type="date" id="filterTo" onchange="renderTransactions()"></div>
+   </div>
+   <button class="small-btn" onclick="clearFilters()">Clear filters</button>
+   <div id="categoryFilterLabel" class="muted" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><div id="transactionList"></div></div>
+ </section>
+
+ <!-- MONEY TRANSFER -->
+ <section class="page" id="transfer">
+  <h2>Money Transfer</h2>
+
+  <button class="tile" onclick="openTransfer('main-savings')">
+   <span class="tile-icon" style="color:#40d9cf">⇄</span>
+   <strong>Main Account → Savings Account</strong>
+   <span>Transfer money to your savings</span>
+  </button>
+
+  <button class="tile" onclick="openTransfer('savings-main')">
+   <span class="tile-icon" style="color:#40d9cf">⇄</span>
+   <strong>Savings Account → Main Account</strong>
+   <span>Transfer money to your main account</span>
+  </button>
+
+  <button class="tile" onclick="openTransfer('wallet')">
+   <span class="tile-icon" style="color:#40d9cf">▣</span>
+   <strong>Account → Wallet</strong>
+   <span>ATM withdrawal or cash transfer</span>
+  </button>
+
+  <button class="tile" onclick="openLend()">
+   <span class="tile-icon" style="color:#40d9cf">🤝</span>
+   <strong>Lend → Friend</strong>
+   <span>Record money lent and track repayments</span>
+  </button>
+
+  <div class="lend-tile">
+   <div class="lend-heading">
+    <div class="lend-heading-icon">🤝</div>
+    <div>
+     <h3>Lend List</h3>
+     <p>Track money lent and repayments</p>
+    </div>
+   </div>
+   <div id="lendList"></div>
+  </div>
+ </section>
+
+ <!-- CHARTS -->
+ <section class="page" id="charts">
+  <h2>Charts & Reports</h2>
+
+  <div class="chart-hero">
+   <div class="chart-period-label">TOTAL EXPENSES · SELECTED PERIOD</div>
+   <div class="chart-total" id="chartTotal">₹0</div>
+   <div class="chart-subtitle" id="chartPeriodText">This month</div>
+  </div>
+
+  <div class="chart-card">
+   <label>Report period</label>
+   <select id="chartPeriod" onchange="chartPeriodChanged()">
+    <option value="month">This month</option>
+    <option value="last">Last month</option>
+    <option value="3">Last 3 months</option>
+    <option value="year">This year</option>
+    <option value="all">All time</option>
+    <option value="custom">Custom date range</option>
+   </select>
+   <div id="customChartDates" style="display:none">
+    <div class="filter-row">
+     <div><label>From</label><input type="date" id="chartFrom" onchange="renderCharts()"></div>
+     <div><label>To</label><input type="date" id="chartTo" onchange="renderCharts()"></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="chart-card">
+   <h3>Expense by Category</h3>
+   <div class="muted">Category-wise spending distribution</div>
+   <div class="donut-wrap">
+    <div class="donut" id="categoryPie">
+     <div class="donut-center">
+      <strong id="pieTotal">₹0</strong>
+      <span>Total expenses</span>
+     </div>
+    </div>
+    <div class="chart-legend" id="categoryLegend"></div>
+   </div>
+   <div id="categoryChart"></div>
+  </div>
+
+  <div class="chart-card">
+   <h3>Monthly Spending Comparison</h3>
+   <div class="muted">Expense trend for the last six months</div>
+   <div id="monthlyChart"></div>
+  </div>
+
+  <div class="chart-card">
+   <h3>Spending Insights</h3>
+   <div id="insights"></div>
+  </div>
+
+  <div class="chart-card" id="categoryDetailCard" style="display:none">
+   <div style="display:flex;justify-content:space-between;align-items:center">
+    <h3 id="categoryDetailTitle">Category Details</h3>
+    <button class="small-btn" onclick="closeCategoryDetails()">Close</button>
+   </div>
+   <div id="categoryDetailList"></div>
+  </div>
+ </section>
+
+ <!-- SETTINGS -->
+ <section class="page" id="settings">
+  <h2>Settings</h2>
+
+  <button class="tile" onclick="manageAccounts()">
+   <span class="tile-icon">▤</span>
+   <strong>Manage Accounts</strong>
+   <span>Add accounts and set GPay-linked bank account</span>
+  </button>
+
+  <button class="tile" onclick="manageCategories()">
+   <span class="tile-icon">▦</span>
+   <strong>Manage Expense Categories</strong>
+   <span>Add, rename and manage categories</span>
+  </button>
+
+  <button class="tile" onclick="monthClosing()">
+   <span class="tile-icon">◷</span>
+   <strong>Month-End Closing</strong>
+   <span>Enter actual closing balances and reconcile</span>
+  </button>
+
+  <button class="tile" onclick="backupData()">
+   <span class="tile-icon">⇩</span>
+   <strong>Backup Data</strong>
+   <span>Download a copy of your wallet data</span>
+  </button>
+
+  <button class="tile" onclick="document.getElementById('restoreFile').click()">
+   <span class="tile-icon">⇧</span>
+   <strong>Restore Backup</strong>
+   <span>Restore previously saved data</span>
+  </button>
+
+  <input type="file" id="restoreFile" accept=".json" hidden onchange="restoreData(event)">
+  <div class="footer">Developed by Akhil K</div>
+ </section>
+</main>
+
+<nav class="bottom-nav">
+ <button class="nav-btn active" data-page="home" onclick="navigate('home')"><b>⌂</b>Home</button>
+ <button class="nav-btn" data-page="transactions" onclick="navigate('transactions')"><b>▤</b>Transactions</button>
+ <button class="nav-btn" data-page="transfer" onclick="navigate('transfer')"><b>⇄</b>Money Transfer</button>
+ <button class="nav-btn" data-page="charts" onclick="navigate('charts')"><b>◔</b>Charts</button>
+ <button class="nav-btn" data-page="settings" onclick="navigate('settings')"><b>⚙</b>Settings</button>
+</nav>
+
+<div class="modal" id="modal">
+ <div class="modal-box">
+  <div class="modal-head">
+   <h3 id="modalTitle">Details</h3>
+   <button class="close" onclick="closeModal()">✕</button>
+  </div>
+  <div id="modalContent"></div>
+ </div>
+</div>
+
+<script>
+const KEY="my_wallet_data_v1";
+const DEFAULT_CATEGORIES=[
+ "Food","Travel","Fuel","Home","Recharge","Bills","Office Expenses",
+ "Grocery","Dress","Medical","Shopping","Entertainment","Others"
+];
+const CHART_COLORS=[
+ "#54a9ff","#31d69a","#ffad55","#b18aff","#f17fbd",
+ "#ff6b75","#40d9cf","#e7d65c","#8da9ff","#e78b55",
+ "#75d6a1","#c18bff","#a0b4ca"
+];
+let categoryFilter=null;
+
+function defaultData(){
+ return {
+  accounts:[
+   {id:"main",name:"Main Account",type:"bank",balance:0,gpay:true},
+   {id:"savings",name:"Savings Account",type:"bank",balance:0,gpay:false},
+   {id:"wallet",name:"Wallet",type:"cash",balance:0,gpay:false},
+   {id:"lend",name:"Lend",type:"special",balance:0,gpay:false}
+  ],
+  categories:[...DEFAULT_CATEGORIES],
+  transactions:[],loans:[],lastSalary:"",closings:[]
+ };
+}
+
+let data;
+try{
+ data=JSON.parse(localStorage.getItem(KEY))||defaultData();
+}catch(e){data=defaultData()}
+
+function normalizeData(){
+ const defaults=defaultData();
+ data.accounts=data.accounts||defaults.accounts;
+ data.categories=data.categories||[...DEFAULT_CATEGORIES];
+ data.transactions=data.transactions||[];
+ data.loans=data.loans||[];
+ data.closings=data.closings||[];
+ if(!data.accounts.some(a=>a.id==="lend"))
+  data.accounts.push({id:"lend",name:"Lend",type:"special",balance:0,gpay:false});
+ data.loans.forEach(l=>{
+  l.repayments=l.repayments||[];
+  l.outstanding=Number(l.outstanding??l.amount??0);
+  l.status=l.status||(l.outstanding<=0?"Paid":"Pending");
+ });
+}
+normalizeData();
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+ renderAll();
+}
+function uid(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+function dateNow(){
+ const d=new Date();
+ return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function dateOnly(v){return (v||"").slice(0,10)}
+function account(id){return data.accounts.find(a=>a.id===id)}
+function accountName(id){return account(id)?.name||"Account"}
+function getBalance(id){return Number(account(id)?.balance||0)}
+function fmtDate(v){
+ if(!v)return "";
+ const d=new Date(v);
+ return isNaN(d)?v:d.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});
+}
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function activeAccounts(){
+ return data.accounts.filter(a=>a.id!=="lend");
+}
+function accountOptions(selected){
+ return activeAccounts().map(a=>
+  `<option value="${esc(a.id)}" ${a.id===selected?"selected":""}>${esc(a.name)}</option>`
+ ).join("");
+}
+function navigate(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(page).classList.add("active");
+ document.querySelectorAll(".nav-btn").forEach(b=>
+  b.classList.toggle("active",b.dataset.page===page)
+ );
+ renderAll();
+}
+function showModal(title,html){
+ document.getElementById("modalTitle").textContent=title;
+ document.getElementById("modalContent").innerHTML=html;
+ document.getElementById("modal").classList.add("show");
+}
+function closeModal(){
+ document.getElementById("modal").classList.remove("show");
+}
+function applyDeltas(deltas){
+ (deltas||[]).forEach(x=>{
+  const a=account(x.account);
+  if(a)a.balance=Number(a.balance||0)+Number(x.amount||0);
+ });
+}
+function record(tx){
+ tx.id=tx.id||uid();
+ tx.createdAt=Date.now();
+ data.transactions.push(tx);
+ applyDeltas(tx.deltas||[]);
+ save();
+ closeModal();
+}
+function sum(list){
+ return list.reduce((s,t)=>s+Number(t.amount||0),0);
+}
+function monthTransactions(type){
+ const now=new Date();
+ return data.transactions.filter(t=>{
+  if(!t.date)return false;
+  const d=new Date(t.date);
+  return !isNaN(d)&&
+   d.getMonth()===now.getMonth()&&
+   d.getFullYear()===now.getFullYear()&&
+   (!type||t.type===type);
+ });
+}
+
+/* HOME DASHBOARD */
+function renderHome(){
+ // Lend is a receivable and is not included in available total balance.
+ const total=activeAccounts().reduce((s,a)=>s+Number(a.balance||0),0);
+ document.getElementById("totalBalance").textContent=money(total);
+
+ // Monthly figures include only actual income and expense transactions.
+ // Transfers, lending and repayments are excluded.
+ const incomeThisMonth=sum(monthTransactions("income"));
+ const expensesThisMonth=sum(monthTransactions("expense"));
+
+ document.getElementById("homeIncome").textContent=money(incomeThisMonth);
+ document.getElementById("homeExpense").textContent=money(expensesThisMonth);
+
+ document.getElementById("homeAccounts").innerHTML=data.accounts.map(a=>`
+  <div class="account-row">
+   <div class="row-left">
+    <div class="account-icon">${a.id==="lend"?"🤝":a.id==="wallet"?"▣":"▤"}</div>
+    <div>
+     <div class="row-title">${esc(a.name)}</div>
+     <div class="row-sub">${a.id==="lend"?"Money lent / receivable":a.type==="cash"?"Cash wallet":"Bank account"}</div>
+    </div>
+   </div>
+   <div class="amount ${a.id==="lend"?"blue":""}">${money(a.balance)}</div>
+  </div>
+ `).join("");
+
+ const totals={};
+ monthTransactions("expense").forEach(t=>{
+  const c=t.category||"Others";
+  totals[c]=(totals[c]||0)+Number(t.amount||0);
+ });
+ const top=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ document.getElementById("homeCategories").innerHTML=top.length?
+  top.map(([name,val],i)=>`
+   <div class="home-category">
+    <div class="row-left">
+     <div class="rank-number">${i+1}</div>
+     <div class="row-title">${esc(name)}</div>
+    </div>
+    <div class="amount red">${money(val)}</div>
+   </div>
+  `).join("")
+  :'<div class="empty">No expenses recorded this month</div>';
+
+ const today=new Date();
+ const lastDay=new Date(today.getFullYear(),today.getMonth()+1,0).getDate();
+ const isEnd=today.getDate()>=lastDay-1;
+ const key=today.getFullYear()+"-"+today.getMonth();
+ const closed=data.closings.some(c=>c.monthKey===key);
+ document.getElementById("closingReminder").innerHTML=
+  isEnd&&!closed?`<div class="notice">◷ Month-end closing is pending.
+  <button class="small-btn" onclick="monthClosing()">Close month</button></div>`:"";
+}
+
+/* EXPENSE */
+function expenseAccountForMethod(method){
+ if(method==="cash")return account("wallet")?"wallet":null;
+ if(method==="savings")return account("savings")?"savings":null;
+ const linked=data.accounts.find(a=>a.gpay&&a.id!=="lend");
+ return linked?.id||null;
+}
+function openExpense(editId){
+ const old=editId?data.transactions.find(t=>t.id===editId):null;
+ const cats=data.categories;
+ let selected=old?.category||cats[0]||"Others";
+ const selectedMethod=old?
+  (old.method==="cash"?"cash":old.method==="savings"?"savings":"gpay"):"gpay";
+
+ showModal(old?"Edit Expense":"Add Expense",`
+  <form id="entryForm">
+   <label>Amount (₹)</label>
+   <input id="amount" type="number" min="0.01" step="0.01" required value="${old?.amount||""}">
+
+   <label>Expense Category</label>
+   <div class="category-grid" id="expenseCats">
+    ${cats.map(c=>`
+     <button type="button" class="category ${c===selected?"selected":""}"
+      onclick="selectCategory(this,'${esc(c)}')">${esc(c)}</button>
+    `).join("")}
+   </div>
+   <input type="hidden" id="category" value="${esc(selected)}">
+
+   <label>Payment Method</label>
+   <select id="method">
+    <option value="gpay" ${selectedMethod==="gpay"?"selected":""}>GPay</option>
+    <option value="cash" ${selectedMethod==="cash"?"selected":""}>Cash</option>
+    <option value="savings" ${selectedMethod==="savings"?"selected":""}>Savings Account</option>
+   </select>
+
+   <div class="notice" id="expenseMethodHint"></div>
+
+   <div class="form-grid">
+    <div><label>Date & Time</label>
+     <input id="entryDate" type="datetime-local" required value="${old?.date||dateNow()}">
+    </div>
+    <div><label>Remarks (optional)</label>
+     <input id="remarks" value="${esc(old?.remarks||"")}" placeholder="Remarks">
+    </div>
+   </div>
+
+   <div class="form-actions">
+    <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+    <button class="primary">${old?"Save Changes":"Save Expense"}</button>
+   </div>
+  </form>
+ `);
+
+ const methodEl=document.getElementById("method");
+ const updateHint=()=>{
+  const method=methodEl.value;
+  const acc=expenseAccountForMethod(method);
+  const hint=document.getElementById("expenseMethodHint");
+  if(acc){
+   hint.textContent="Payment will be deducted from: "+accountName(acc);
+  }else if(method==="gpay"){
+   hint.textContent="No GPay-linked bank account. Please configure one in Settings → Manage Accounts.";
+  }else{
+   hint.textContent="The required account is not available. Please add it in Manage Accounts.";
+  }
+ };
+ methodEl.onchange=updateHint;
+ updateHint();
+
+ document.getElementById("entryForm").onsubmit=e=>{
+  e.preventDefault();
+  const amount=Number(document.getElementById("amount").value);
+  const cat=document.getElementById("category").value;
+  const method=methodEl.value;
+  const acc=expenseAccountForMethod(method);
+  const date=document.getElementById("entryDate").value;
+  const remarks=document.getElementById("remarks").value;
+  if(!amount||amount<=0)return alert("Enter a valid amount");
+  if(!acc)return alert("Please configure or add the required account in Settings → Manage Accounts.");
+
+  if(old){
+   reverseTransaction(old);
+   old.amount=amount;old.category=cat;old.account=acc;
+   old.method=method;old.date=date;old.remarks=remarks;
+   old.deltas=[{account:acc,amount:-amount}];
+   applyDeltas(old.deltas);
+   save();closeModal();
+  }else{
+   record({
+    type:"expense",amount,category:cat,account:acc,
+    method,date,remarks,deltas:[{account:acc,amount:-amount}]
+   });
+  }
+ };
+}
+function selectCategory(btn,c){
+ document.querySelectorAll("#expenseCats .category").forEach(x=>x.classList.remove("selected"));
+ btn.classList.add("selected");
+ document.getElementById("category").value=c;
+}
+
+/* INCOME */
+function openIncome(editId){
+ const old=editId?data.transactions.find(t=>t.id===editId):null;
+ showModal(old?"Edit Income":"Add Income",`
+  <form id="incomeForm">
+   <label>Amount (₹)</label>
+   <input id="amount" type="number" min="0.01" step="0.01" required
+    value="${old?.amount||data.lastSalary||""}">
+   <label>Income Type</label>
+   <select id="incomeType">
+    ${["Salary","Bonus/Allowance","Interest","Gift","Other"].map(x=>
+     `<option ${old?.category===x?"selected":""}>${x}</option>`).join("")}
+   </select>
+   <label>Deposit to</label>
+   <select id="destination">${accountOptions(old?.account||"main")}</select>
+   <div class="form-grid">
+    <div><label>Date & Time</label>
+     <input id="entryDate" type="datetime-local" value="${old?.date||dateNow()}" required>
+    </div>
+    <div><label>Remarks</label>
+     <input id="remarks" value="${esc(old?.remarks||"")}" placeholder="Optional">
+    </div>
+   </div>
+   <div class="form-actions">
+    <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+    <button class="primary">Save Income</button>
+   </div>
+  </form>
+ `);
+
+ document.getElementById("incomeForm").onsubmit=e=>{
+  e.preventDefault();
+  const amount=Number(document.getElementById("amount").value);
+  const acc=document.getElementById("destination").value;
+  const category=document.getElementById("incomeType").value;
+  const date=document.getElementById("entryDate").value;
+  const remarks=document.getElementById("remarks").value;
+  if(!amount||amount<=0)return alert("Enter a valid amount");
+
+  if(old){
+   reverseTransaction(old);
+   old.amount=amount;old.account=acc;old.category=category;
+   old.date=date;old.remarks=remarks;old.deltas=[{account:acc,amount}];
+   applyDeltas(old.deltas);save();closeModal();
+  }else{
+   if(category==="Salary")data.lastSalary=amount;
+   record({type:"income",amount,account:acc,category,date,remarks,
+    deltas:[{account:acc,amount}]});
+  }
+ };
+}
+
+/* MONEY TRANSFER */
+function openTransfer(kind){
+ let from="main",to="savings";
+ if(kind==="savings-main"){from="savings";to="main"}
+ if(kind==="wallet"){from="main";to="wallet"}
+
+ if(!account(from)||!account(to))
+  return alert("Please check that the required accounts exist in Manage Accounts.");
+
+ showModal("Money Transfer",`
+  <form id="transferForm">
+   <label>Amount (₹)</label>
+   <input id="amount" type="number" min="0.01" step="0.01" required>
+
+   <div class="form-grid">
+    <div><label>Date & Time</label>
+     <input id="entryDate" type="datetime-local" value="${dateNow()}" required>
+    </div>
+    <div><label>Remarks</label>
+     <input id="remarks" placeholder="Optional">
+    </div>
+   </div>
+
+   <div class="notice">
+    Transfer route: <strong>${esc(accountName(from))} → ${esc(accountName(to))}</strong>
+   </div>
+
+   <div class="form-actions">
+    <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+    <button class="primary">Transfer</button>
+   </div>
+  </form>
+ `);
+
+ document.getElementById("transferForm").onsubmit=e=>{
+  e.preventDefault();
+  const amount=Number(document.getElementById("amount").value);
+  if(!amount||amount<=0)return alert("Enter a valid amount");
+  record({
+   type:"transfer",amount,from,to,
+   date:document.getElementById("entryDate").value,
+   remarks:document.getElementById("remarks").value,
+   deltas:[{account:from,amount:-amount},{account:to,amount}]
+  });
+ };
+}
+
+/* LENDING */
+function openLend(){
+ showModal("Lend → Friend",`
+  <form id="lendForm">
+   <label>Amount (₹)</label>
+   <input id="amount" type="number" min="0.01" step="0.01" required>
+   <label>Source account</label>
+   <select id="source">${accountOptions("main")}</select>
+   <label>Friend's name</label>
+   <input id="friend" required placeholder="Enter name">
+   <label>Date & Time</label>
+   <input id="entryDate" type="datetime-local" value="${dateNow()}" required>
+   <label>Remarks</label>
+   <textarea id="remarks"></textarea>
+   <div class="form-actions">
+    <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+    <button class="primary">Save Lending</button>
+   </div>
+  </form>
+ `);
+
+ document.getElementById("lendForm").onsubmit=e=>{
+  e.preventDefault();
+  const amount=Number(document.getElementById("amount").value);
+  const source=document.getElementById("source").value;
+  const friend=document.getElementById("friend").value.trim();
+  if(!amount||amount<=0)return alert("Enter a valid amount");
+  if(!friend)return alert("Enter friend's name");
+
+  const loan={
+   id:uid(),friend,amount,outstanding:amount,source,
+   date:document.getElementById("entryDate").value,
+   remarks:document.getElementById("remarks").value,
+   status:"Pending",repayments:[]
+  };
+  data.loans.push(loan);
+  record({
+   type:"lend",amount,friend,loanId:loan.id,account:source,
+   date:loan.date,remarks:loan.remarks,
+   deltas:[{account:source,amount:-amount},{account:"lend",amount}]
+  });
+ };
+}
+
+function repayLoan(id){
+ const loan=data.loans.find(l=>l.id===id);
+ if(!loan||loan.outstanding<=0)return;
+
+ showModal("Pay Back — "+loan.friend,`
+  <div class="notice">Outstanding balance: <strong>${money(loan.outstanding)}</strong></div>
+  <form id="repayForm">
+   <label>Repayment amount (₹)</label>
+   <input id="amount" type="number" min="0.01" max="${loan.outstanding}" step="0.01" required>
+   <label>Receiving account</label>
+   <select id="destination">${accountOptions("main")}</select>
+   <label>Date & Time</label>
+   <input id="entryDate" type="datetime-local" value="${dateNow()}" required>
+   <label>Remarks</label><textarea id="remarks"></textarea>
+   <div class="form-actions">
+    <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+    <button class="primary">Record Repayment</button>
+   </div>
+  </form>
+ `);
+
+ document.getElementById("repayForm").onsubmit=e=>{
+  e.preventDefault();
+  const amount=Number(document.getElementById("amount").value);
+  if(!amount||amount<=0||amount>loan.outstanding)
+   return alert("Enter an amount up to the outstanding balance");
+
+  const destination=document.getElementById("destination").value;
+  const date=document.getElementById("entryDate").value;
+  loan.outstanding=Number((loan.outstanding-amount).toFixed(2));
+  loan.status=loan.outstanding<=0.001?"Paid":"Pending";
+  loan.repayments.push({
+   amount,destination,date,
+   remarks:document.getElementById("remarks").value
+  });
+
+  record({
+   type:"repayment",amount,friend:loan.friend,loanId:id,
+   account:destination,date,
+   remarks:document.getElementById("remarks").value,
+   deltas:[{account:"lend",amount:-amount},{account:destination,amount}]
+  });
+ };
+}
+
+function renderLoans(){
+ const el=document.getElementById("lendList");
+ if(!data.loans.length){
+  el.innerHTML='<div class="empty">No lending records yet</div>';
+  return;
+ }
+ el.innerHTML=data.loans.map(l=>`
+  <div class="loan-row">
+   <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+    <div style="min-width:0">
+     <div class="row-title">${esc(l.friend)}</div>
+     <div class="row-sub">Lent ${money(l.amount)} · ${esc(l.status)}</div>
+     <div class="outstanding-balance">Outstanding: ${money(l.outstanding)}</div>
+    </div>
+    ${l.outstanding>0?
+     `<button class="payback-btn" onclick="repayLoan('${l.id}')">Pay Back</button>`:
+     '<span class="pill green">Paid</span>'}
+   </div>
+   ${l.repayments.map(r=>`
+    <div class="row-sub" style="margin-top:9px">
+     ↙ Received ${money(r.amount)} · ${fmtDate(r.date)}
+     ${r.destination?" · "+esc(accountName(r.destination)):""}
+    </div>
+   `).join("")}
+  </div>
+ `).join("");
+}
+
+/* TRANSACTIONS */
+function transactionTitle(t){
+ if(t.type==="expense")return t.category||"Expense";
+ if(t.type==="income")return t.category||"Income";
+ if(t.type==="transfer")return accountName(t.from)+" → "+accountName(t.to);
+ if(t.type==="lend")return "Lent to "+t.friend;
+ if(t.type==="repayment")return "Repayment from "+t.friend;
+ if(t.type==="adjustment")return "Balance Adjustment · "+accountName(t.account);
+ return t.type;
+}
+function transactionColor(t){
+ if(t.type==="expense")return "red";
+ if(t.type==="income"||t.type==="repayment"||t.type==="transfer")return "green";
+ if(t.type==="adjustment")return t.amount>=0?"green":"red";
+ return "blue";
+}
+function transactionIcon(t){
+ if(t.type==="expense")return "↙";
+ if(t.type==="income"||t.type==="repayment")return "↗";
+ if(t.type==="transfer")return "⇄";
+ if(t.type==="lend")return "🤝";
+ if(t.type==="adjustment")return t.amount>=0?"↗":"↙";
+ return "•";
+}
+function renderTransactions(){
+ let list=[...data.transactions];
+ const type=document.getElementById("filterType")?.value||"all";
+ const from=document.getElementById("filterFrom")?.value||"";
+ const to=document.getElementById("filterTo")?.value||"";
+
+ if(type!=="all")list=list.filter(t=>t.type===type);
+ if(from)list=list.filter(t=>dateOnly(t.date)>=from);
+ if(to)list=list.filter(t=>dateOnly(t.date)<=to);
+ if(categoryFilter)list=list.filter(t=>t.type==="expense"&&t.category===categoryFilter);
+
+ const sort=document.getElementById("sortOrder")?.value||"new";
+ list.sort((a,b)=>{
+  const diff=new Date(a.date)-new Date(b.date);
+  return sort==="old"?diff:-diff;
+ });
+
+ document.getElementById("categoryFilterLabel").textContent=
+  categoryFilter?"Category filter: "+categoryFilter:"";
+
+ const el=document.getElementById("transactionList");
+ if(!list.length){
+  el.innerHTML='<div class="empty">No transactions found</div>';
+  return;
+ }
+
+ el.innerHTML=list.map(t=>{
+  const editable=["expense","income"].includes(t.type);
+  const deletable=["expense","income","transfer","adjustment"].includes(t.type);
+  const sign=t.type==="expense"?"−":
+   t.type==="income"||t.type==="repayment"?"＋":
+   t.type==="adjustment"?(t.amount>=0?"+":"−"):"";
+
+  return `
+   <div class="transaction-row">
+    <div class="row-left" style="min-width:0">
+     <div class="account-icon ${transactionColor(t)}">${transactionIcon(t)}</div>
+     <div style="min-width:0">
+      <div class="row-title">${esc(transactionTitle(t))}</div>
+      <div class="row-sub">${fmtDate(t.date)} · ${esc(t.remarks||t.method||t.type)}</div>
+      ${editable||deletable?`
+       <div style="margin-top:6px">
+        ${editable?`<button class="small-btn" onclick="editTransaction('${t.id}')">Edit</button>`:""}
+        ${deletable?`<button class="small-btn" onclick="deleteTransaction('${t.id}')">Delete</button>`:""}
+       </div>`:""}
+     </div>
+    </div>
+    <div class="amount ${transactionColor(t)}">${sign}${money(Math.abs(t.amount))}</div>
+   </div>
+  `;
+ }).join("");
+}
+function reverseTransaction(t){
+ (t.deltas||[]).forEach(x=>{
+  const a=account(x.account);
+  if(a)a.balance-=Number(x.amount);
+ });
+}
+function editTransaction(id){
+ const t=data.transactions.find(x=>x.id===id);
+ if(!t)return;
+ if(t.type==="expense")openExpense(id);
+ if(t.type==="income")openIncome(id);
+}
+function deleteTransaction(id){
+ const t=data.transactions.find(x=>x.id===id);
+ if(!t)return;
+ if(!confirm("Delete this transaction? Account balances will be updated."))return;
+ if(["lend","repayment"].includes(t.type))
+  return alert("Lending and repayment records are linked to loan history. They cannot be deleted here.");
+ reverseTransaction(t);
+ data.transactions=data.transactions.filter(x=>x.id!==id);
+ save();
+}
+function clearFilters(){
+ categoryFilter=null;
+ ["filterType","filterFrom","filterTo"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.value=id==="filterType"?"all":"";
+ });
+ renderTransactions();
+}
+function showCategory(category){
+ categoryFilter=category;
+ navigate("transactions");
+ document.getElementById("filterType").value="expense";
+ renderTransactions();
+}
+
+/* CHARTS */
+function periodTransactions(){
+ const p=document.getElementById("chartPeriod").value;
+ const now=new Date();
+
+ return data.transactions.filter(t=>{
+  if(t.type!=="expense")return false;
+  const d=new Date(t.date);
+  if(isNaN(d))return false;
+
+  if(p==="month")
+   return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+
+  if(p==="last"){
+   const x=new Date(now.getFullYear(),now.getMonth()-1,1);
+   return d.getMonth()===x.getMonth()&&d.getFullYear()===x.getFullYear();
+  }
+  if(p==="3")return d>=new Date(now.getFullYear(),now.getMonth()-2,1)&&d<=now;
+  if(p==="year")return d.getFullYear()===now.getFullYear();
+  if(p==="custom"){
+   const from=document.getElementById("chartFrom").value;
+   const to=document.getElementById("chartTo").value;
+   if(from&&dateOnly(t.date)<from)return false;
+   if(to&&dateOnly(t.date)>to)return false;
+   return true;
+  }
+  return true;
+ });
+}
+function chartPeriodChanged(){
+ const p=document.getElementById("chartPeriod").value;
+ document.getElementById("customChartDates").style.display=p==="custom"?"block":"none";
+ renderCharts();
+}
+function chartPeriodName(){
+ const p=document.getElementById("chartPeriod").value;
+ const names={
+  month:"This month",last:"Last month","3":"Last 3 months",
+  year:"This year",all:"All time",custom:"Custom date range"
+ };
+ if(p==="custom"){
+  const a=document.getElementById("chartFrom").value;
+  const b=document.getElementById("chartTo").value;
+  return (a||"Start") +" to "+(b||"Today");
+ }
+ return names[p]||"Selected period";
+}
+function renderCharts(){
+ const list=periodTransactions();
+ const totals={};
+ list.forEach(t=>{
+  const c=t.category||"Others";
+  totals[c]=(totals[c]||0)+Number(t.amount||0);
+ });
+ const entries=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+ const total=sum(list);
+
+ document.getElementById("chartTotal").textContent=money(total);
+ document.getElementById("chartPeriodText").textContent=chartPeriodName();
+ document.getElementById("pieTotal").textContent=money(total);
+
+ // Pie / donut chart
+ const pie=document.getElementById("categoryPie");
+ let cumulative=0;
+ const slices=entries.map(([name,val],i)=>{
+  const start=cumulative;
+  cumulative+=total?val/total*100:0;
+  return `${CHART_COLORS[i%CHART_COLORS.length]} ${start}% ${cumulative}%`;
+ });
+ pie.style.background=entries.length?
+  `conic-gradient(${slices.join(",")})`:
+  "conic-gradient(#263a57 0deg 360deg)";
+
+ document.getElementById("categoryLegend").innerHTML=entries.length?
+  entries.slice(0,8).map(([name,val],i)=>`
+   <div class="legend-item">
+    <span class="legend-dot" style="background:${CHART_COLORS[i%CHART_COLORS.length]}"></span>
+    <span>${esc(name)}</span>
+    <span>${total?(val/total*100).toFixed(1):0}%</span>
+   </div>
+  `).join("")
+  :'<div class="muted">No category data</div>';
+
+ document.getElementById("categoryChart").innerHTML=entries.length?
+  entries.map(([name,val],i)=>`
+   <div class="chart-category">
+    <div style="display:flex;align-items:center;gap:9px;min-width:0">
+     <span class="legend-dot" style="background:${CHART_COLORS[i%CHART_COLORS.length]}"></span>
+     <div>
+      <button onclick="showChartCategory('${esc(name)}')">${esc(name)}</button>
+      <small>${total?(val/total*100).toFixed(1):0}% of expenses</small>
+     </div>
+    </div>
+    <strong class="amount">${money(val)}</strong>
+   </div>
+  `).join("")
+  :'<div class="empty">No expenses for this period</div>';
+
+ // Last six months
+ const months=[];
+ for(let i=5;i>=0;i--){
+  const d=new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth()-i);
+  const value=sum(data.transactions.filter(t=>{
+   const x=new Date(t.date);
+   return t.type==="expense"&&x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth();
+  }));
+  months.push({
+   name:d.toLocaleDateString("en-IN",{month:"short"}),
+   value
+  });
+ }
+ const max=Math.max(1,...months.map(x=>x.value));
+ document.getElementById("monthlyChart").innerHTML=`
+  <div class="month-bars">
+   ${months.map(m=>{
+    const height=m.value?Math.max(5,m.value/max*100):2;
+    return `
+     <div class="month-column">
+      <div class="month-value">${m.value?money(m.value):"—"}</div>
+      <div class="month-bar" style="height:${height}%"></div>
+      <div class="month-label">${m.name}</div>
+     </div>
+    `;
+   }).join("")}
+  </div>
+ `;
+
+ // Insights
+ const highest=entries[0];
+ let dayCount=1;
+ if(list.length){
+  const dates=list.map(t=>new Date(t.date).getTime()).filter(Number.isFinite);
+  if(dates.length){
+   const first=new Date(Math.min(...dates));
+   const last=new Date(Math.max(...dates));
+   dayCount=Math.max(1,Math.floor((last-first)/86400000)+1);
+  }
+ }
+ document.getElementById("insights").innerHTML=`
+  <div class="insight-box">
+   <div class="insight-label">Highest spending category</div>
+   <strong>${highest?esc(highest[0]):"—"}</strong>
+   <div class="row-sub">${highest?money(highest[1]):"No spending data"}</div>
+  </div>
+  <div class="filter-row">
+   <div class="insight-box">
+    <div class="insight-label">Total expenses</div>
+    <strong class="red">${money(total)}</strong>
+   </div>
+   <div class="insight-box">
+    <div class="insight-label">Daily average</div>
+    <strong>${money(total/dayCount)}</strong>
+   </div>
+  </div>
+  <div class="insight-box">
+   <div class="insight-label">Expense transactions</div>
+   <strong>${list.length}</strong>
+  </div>
+ `;
+
+ // Keep open category detail refreshed after chart changes
+ if(currentChartCategory)renderCategoryDetails(currentChartCategory);
+}
+let currentChartCategory=null;
+function showChartCategory(category){
+ currentChartCategory=category;
+ renderCategoryDetails(category);
+}
+function renderCategoryDetails(category){
+ const list=periodTransactions().filter(t=>t.category===category);
+ const card=document.getElementById("categoryDetailCard");
+ card.style.display="block";
+ document.getElementById("categoryDetailTitle").textContent=category+" Details";
+ document.getElementById("categoryDetailList").innerHTML=list.length?
+  list.sort((a,b)=>new Date(b.date)-new Date(a.date)).map(t=>`
+   <div class="chart-detail-row">
+    <div>
+     <strong>${fmtDate(t.date)}</strong>
+     <div class="row-sub">${esc(t.remarks||t.method||"Expense")}</div>
+    </div>
+    <strong class="red">${money(t.amount)}</strong>
+   </div>
+  `).join("")
+  :'<div class="empty">No transactions in this category</div>';
+}
+function closeCategoryDetails(){
+ currentChartCategory=null;
+ document.getElementById("categoryDetailCard").style.display="none";
+}
+
+/* MANAGE ACCOUNTS */
+function manageAccounts(){
+ showModal("Manage Accounts",`
+  <div id="accountManager">
+   ${activeAccounts().map(a=>`
+    <div class="account-row">
+     <div>
+      <b>${esc(a.name)}</b>
+      <div class="row-sub">${esc(a.type)} ${a.gpay?"· GPay linked":""}</div>
+     </div>
+     <button class="small-btn" onclick="editAccount('${a.id}')">Edit</button>
+    </div>
+   `).join("")}
+  </div>
+  <hr><h3>Add Account</h3>
+  <form id="addAccount">
+   <label>Account name</label><input id="newName" required>
+   <label>Account type</label>
+   <select id="newType"><option value="bank">Bank</option><option value="cash">Cash</option></select>
+   <label>Opening balance (₹)</label><input id="newBalance" type="number" step="0.01" value="0">
+   <label style="display:flex;align-items:center;gap:8px">
+    <input id="newGpay" type="checkbox" style="width:auto;margin:0"> GPay-linked account
+   </label>
+   <button class="primary full" style="margin-top:15px">Add Account</button>
+  </form>
+ `);
+
+ document.getElementById("addAccount").onsubmit=e=>{
+  e.preventDefault();
+  const name=document.getElementById("newName").value.trim();
+  if(!name)return;
+  const gpay=document.getElementById("newGpay").checked;
+  if(gpay)data.accounts.forEach(a=>a.gpay=false);
+  data.accounts.push({
+   id:uid(),name,type:document.getElementById("newType").value,
+   balance:Number(document.getElementById("newBalance").value||0),gpay
+  });
+  save();manageAccounts();
+ };
+}
+function editAccount(id){
+ const a=account(id);
+ if(!a)return;
+ showModal("Edit Account",`
+  <form id="editAccount">
+   <label>Account name</label><input id="name" value="${esc(a.name)}" required>
+   <label>GPay-linked account</label>
+   <select id="gpay">
+    <option value="no" ${!a.gpay?"selected":""}>No</option>
+    <option value="yes" ${a.gpay?"selected":""}>Yes</option>
+   </select>
+   <button class="primary full">Save</button>
+  </form>
+ `);
+ document.getElementById("editAccount").onsubmit=e=>{
+  e.preventDefault();
+  a.name=document.getElementById("name").value.trim();
+  a.gpay=document.getElementById("gpay").value==="yes";
+  if(a.gpay)data.accounts.forEach(x=>{if(x.id!==id)x.gpay=false});
+  save();manageAccounts();
+ };
+}
+
+/* CATEGORIES */
+function manageCategories(){
+ showModal("Expense Categories",`
+  <div>
+   ${data.categories.map((c,i)=>`
+    <div class="account-row">
+     <b>${esc(c)}</b>
+     <span>
+      <button class="small-btn" onclick="renameCategory(${i})">Rename</button>
+      <button class="small-btn" onclick="deleteCategory(${i})">Delete</button>
+     </span>
+    </div>
+   `).join("")}
+  </div>
+  <hr>
+  <form id="addCategory">
+   <label>New category</label>
+   <input id="categoryName" required placeholder="Category name">
+   <button class="primary full">Add Category</button>
+  </form>
+ `);
+ document.getElementById("addCategory").onsubmit=e=>{
+  e.preventDefault();
+  const name=document.getElementById("categoryName").value.trim();
+  if(!name)return;
+  if(data.categories.some(c=>c.toLowerCase()===name.toLowerCase()))
+   return alert("Category already exists");
+  data.categories.push(name);save();manageCategories();
+ };
+}
+function renameCategory(i){
+ const old=data.categories[i];
+ const name=prompt("Rename category:",old);
+ if(!name||!name.trim())return;
+ const clean=name.trim();
+ if(data.categories.some((c,j)=>j!==i&&c.toLowerCase()===clean.toLowerCase()))
+  return alert("Category already exists");
+ data.categories[i]=clean;
+ data.transactions.forEach(t=>{if(t.category===old)t.category=clean});
+ save();manageCategories();
+}
+function deleteCategory(i){
+ const name=data.categories[i];
+ if(data.transactions.some(t=>t.type==="expense"&&t.category===name))
+  return alert("This category has transactions. Keep it or rename it so history remains accurate.");
+ if(!confirm("Delete "+name+"?"))return;
+ data.categories.splice(i,1);
+ save();manageCategories();
+}
+
+/* MONTH-END CLOSING */
+function monthClosing(){
+ const now=new Date();
+ const monthKey=now.getFullYear()+"-"+now.getMonth();
+ if(data.closings.some(c=>c.monthKey===monthKey))
+  return alert("This month has already been closed.");
+
+ const list=activeAccounts();
+ showModal("Month-End Closing",`
+  <div class="notice">
+   Enter the actual closing balance shown by your bank or your cash count.
+   Balance adjustments will be recorded separately.
+  </div>
+  <form id="closingForm">
+   ${list.map(a=>`
+    <label>${esc(a.name)} · App balance: ${money(a.balance)}</label>
+    <input type="number" step="0.01" id="close_${esc(a.id)}"
+     value="${Number(a.balance||0)}" required>
+   `).join("")}
+   <div class="form-actions">
+    <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+    <button class="primary">Review Closing</button>
+   </div>
+  </form>
+ `);
+
+ document.getElementById("closingForm").onsubmit=e=>{
+  e.preventDefault();
+  const actual=list.map(a=>({
+   id:a.id,actual:Number(document.getElementById("close_"+a.id).value)
+  }));
+  showModal("Confirm Month-End Closing",`
+   <div class="notice">Review the adjustments before confirming.</div>
+   ${actual.map(x=>{
+    const delta=Number((x.actual-getBalance(x.id)).toFixed(2));
+    return `
+     <div class="account-row">
+      <span>${esc(accountName(x.id))}</span>
+      <b class="${delta>=0?"green":"red"}">${delta>=0?"+":"−"}${money(Math.abs(delta))}</b>
+     </div>
+    `;
+   }).join("")}
+   <button class="primary full" onclick='confirmClosing(${JSON.stringify(actual)})'>
+    Confirm Closing
+   </button>
+  `);
+ };
+}
+function confirmClosing(actual){
+ const now=new Date();
+ const monthKey=now.getFullYear()+"-"+now.getMonth();
+ if(data.closings.some(c=>c.monthKey===monthKey))
+  return alert("This month has already been closed.");
+
+ const closeDate=new Date(now.getFullYear(),now.getMonth()+1,0,23,59);
+ actual.forEach(x=>{
+  const a=account(x.id);
+  if(!a)return;
+  const delta=Number((x.actual-a.balance).toFixed(2));
+  if(Math.abs(delta)>0.001){
+   data.transactions.push({
+    id:uid(),type:"adjustment",amount:delta,account:x.id,
+    date:new Date(closeDate.getTime()-closeDate.getTimezoneOffset()*60000).toISOString().slice(0,16),
+    remarks:"Month-end balance adjustment",
+    deltas:[{account:x.id,amount:delta}]
+   });
+  }
+  a.balance=x.actual;
+  a.openingBalance=x.actual;
+  a.openingDate=new Date(now.getFullYear(),now.getMonth()+1,1).toISOString().slice(0,10);
+ });
+ data.closings.push({monthKey,date:dateNow(),balances:actual});
+ save();closeModal();
+ alert("Month-end closing saved successfully.");
+}
+
+/* BACKUP & RESTORE */
+function backupData(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="My_Wallet_Backup.json";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function restoreData(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const restored=JSON.parse(reader.result);
+   if(!restored.accounts||!restored.transactions||!restored.categories)
+    throw new Error("Invalid backup");
+   if(!confirm("Restore backup? Current wallet data will be replaced."))return;
+   data=restored;
+   normalizeData();
+   save();
+   alert("Backup restored.");
+  }catch(e){
+   alert("Could not restore this backup file.");
+  }
+  event.target.value="";
+ };
+ reader.readAsText(file);
+}
+
+/* RENDER */
+function renderAll(){
+ renderHome();
+ renderTransactions();
+ renderLoans();
+ renderCharts();
+}
+document.getElementById("todayLabel").textContent=
+ new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+renderAll();
+</script>
+</body>
+</html>
