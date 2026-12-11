@@ -5,6 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#091326">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>My Wallet</title>
 
 <style>
@@ -272,7 +277,6 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
 .chart-detail-row:last-child{border:0}
 @media(max-width:380px){
  .category-grid{grid-template-columns:repeat(2,1fr)}
- .total-value{font-size:25px}
  .donut{width:165px;height:165px}
  .donut:after{inset:30px}
 }
@@ -315,11 +319,11 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
    <button class="primary add-income-btn" onclick="openIncome()">＋ Add Income</button>
   </div>
 
-  <div class="card">
-   <h3>Top 5 Expense Categories</h3>
+  <details class="card compact-categories" id="homeCategoryDetails" open>
+   <summary>Top 5 Expense Categories</summary>
    <div class="muted" style="margin-bottom:10px">This month's highest spending</div>
    <div id="homeCategories"></div>
-  </div>
+  </details>
  </section>
 
  <!-- TRANSACTIONS -->
@@ -405,6 +409,14 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
    <div class="chart-subtitle" id="chartPeriodText">This month</div>
   </div>
 
+  <div class="chart-card" id="monthlyStatementCard">
+   <h3>Monthly Statement</h3>
+   <label for="statementMonth">Select month</label>
+   <input type="month" id="statementMonth" onchange="renderMonthlyStatement()">
+   <div class="muted" style="margin:0 0 12px">Main Account + Savings Account + Wallet · Lend excluded</div>
+   <div id="monthlyStatement"></div>
+  </div>
+
   <div class="chart-card">
    <label>Report period</label>
    <select id="chartPeriod" onchange="chartPeriodChanged()">
@@ -466,6 +478,12 @@ hr{border:0;border-top:1px solid var(--border);margin:15px 0}
    <span class="tile-icon">▤</span>
    <strong>Manage Accounts</strong>
    <span>Add accounts and set GPay-linked bank account</span>
+  </button>
+
+  <button class="tile" onclick="manageBalancePreferences()">
+   <span class="tile-icon">☷</span>
+   <strong>Balance Preferences</strong>
+   <span>Choose which accounts are included in Home Total Balance</span>
   </button>
 
   <button class="tile" onclick="manageCategories()">
@@ -537,7 +555,8 @@ function defaultData(){
    {id:"lend",name:"Lend",type:"special",balance:0,gpay:false}
   ],
   categories:[...DEFAULT_CATEGORIES],
-  transactions:[],loans:[],lastSalary:"",closings:[]
+  transactions:[],loans:[],lastSalary:"",closings:[],
+  balancePreferences:{main:true,savings:true,wallet:true}
  };
 }
 
@@ -553,6 +572,10 @@ function normalizeData(){
  data.transactions=data.transactions||[];
  data.loans=data.loans||[];
  data.closings=data.closings||[];
+ data.balancePreferences={
+  main:true,savings:true,wallet:true,
+  ...(data.balancePreferences||{})
+ };
  if(!data.accounts.some(a=>a.id==="lend"))
   data.accounts.push({id:"lend",name:"Lend",type:"special",balance:0,gpay:false});
  data.loans.forEach(l=>{
@@ -647,7 +670,8 @@ function monthTransactions(type){
 /* HOME DASHBOARD */
 function renderHome(){
  // Lend is a receivable and is not included in available total balance.
- const total=activeAccounts().reduce((s,a)=>s+Number(a.balance||0),0);
+ const total=activeAccounts().filter(a=>data.balancePreferences[a.id]!==false)
+  .reduce((s,a)=>s+Number(a.balance||0),0);
  document.getElementById("totalBalance").textContent=money(total);
 
  // Monthly figures include only actual income and expense transactions.
@@ -972,8 +996,10 @@ function repayLoan(id){
 
   const destination=document.getElementById("destination").value;
   const date=document.getElementById("entryDate").value;
-  loan.outstanding=Number((loan.outstanding-amount).toFixed(2));
-  loan.status=loan.outstanding<=0.001?"Paid":"Pending";
+  const remaining=Number((loan.outstanding-amount).toFixed(2));
+  // Treat a one-paisa rounding remainder as fully repaid.
+  loan.outstanding=remaining<=0.01?0:remaining;
+  loan.status=loan.outstanding===0?"Paid":"Pending";
   loan.repayments.push({
    amount,destination,date,
    remarks:document.getElementById("remarks").value
@@ -990,11 +1016,13 @@ function repayLoan(id){
 
 function renderLoans(){
  const el=document.getElementById("lendList");
- if(!data.loans.length){
-  el.innerHTML='<div class="empty">No lending records yet</div>';
+ // Fully repaid tickets remain in data and transaction history, but are hidden here.
+ const activeLoans=data.loans.filter(l=>Number(l.outstanding)>0&&l.status!=="Paid");
+ if(!activeLoans.length){
+  el.innerHTML='<div class="empty">No active lending records</div>';
   return;
  }
- el.innerHTML=data.loans.map(l=>`
+ el.innerHTML=activeLoans.map(l=>`
   <div class="loan-row">
    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
     <div style="min-width:0">
@@ -1321,6 +1349,119 @@ function closeCategoryDetails(){
  document.getElementById("categoryDetailCard").style.display="none";
 }
 
+/* MONTHLY STATEMENT */
+function monthKeyForDate(date){
+ return date.getFullYear()+"-"+date.getMonth();
+}
+function closingBalanceForMonth(monthKey,ids){
+ const close=data.closings.find(c=>c.monthKey===monthKey);
+ if(!close||!Array.isArray(close.balances))return null;
+ const values=new Map(close.balances.map(x=>[x.id,Number(x.actual)]));
+ if(!ids.every(id=>values.has(id)&&Number.isFinite(values.get(id))))return null;
+ return ids.reduce((total,id)=>total+values.get(id),0);
+}
+function movementBetween(start,end,ids){
+ const allowed=new Set(ids);
+ let total=0;
+ data.transactions.forEach(t=>{
+  const d=new Date(t.date);
+  if(isNaN(d)||d<start||d>=end)return;
+  (t.deltas||[]).forEach(delta=>{
+   if(allowed.has(delta.account))total+=Number(delta.amount||0);
+  });
+ });
+ return total;
+}
+function renderMonthlyStatement(){
+ const input=document.getElementById("statementMonth");
+ const output=document.getElementById("monthlyStatement");
+ if(!input||!output)return;
+ const now=new Date();
+ const currentMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ input.max=currentMonth;
+ if(!input.value||input.value>currentMonth)input.value=currentMonth;
+ const parts=input.value.split("-").map(Number);
+ if(parts.length!==2||!parts[0]||parts[1]<1||parts[1]>12){
+  output.innerHTML='<div class="empty">Select a valid month.</div>';
+  return;
+ }
+ const year=parts[0],monthIndex=parts[1]-1;
+ const start=new Date(year,monthIndex,1);
+ const end=new Date(year,monthIndex+1,1);
+ const previous=new Date(year,monthIndex-1,1);
+ const key=monthKeyForDate(start);
+ const previousKey=monthKeyForDate(previous);
+ const ids=activeAccounts().map(a=>a.id);
+ const monthTx=data.transactions.filter(t=>{
+  const d=new Date(t.date);
+  return !isNaN(d)&&d>=start&&d<end;
+ });
+ const salary=monthTx.filter(t=>t.type==="income"&&t.category==="Salary")
+  .reduce((total,t)=>total+Number(t.amount||0),0);
+ const expenses={};
+ monthTx.filter(t=>t.type==="expense").forEach(t=>{
+  const category=t.category||"Others";
+  expenses[category]=(expenses[category]||0)+Number(t.amount||0);
+ });
+ const expenseTotal=Object.values(expenses).reduce((a,b)=>a+b,0);
+ const monthlyMovement=movementBetween(start,end,ids);
+ const movementAfterMonth=movementBetween(end,new Date(8640000000000000),ids);
+ const actualClosing=closingBalanceForMonth(key,ids);
+ const closing=actualClosing!==null?actualClosing:
+  ids.reduce((total,id)=>total+getBalance(id),0)-movementAfterMonth;
+ const actualOpening=closingBalanceForMonth(previousKey,ids);
+ const opening=actualOpening!==null?actualOpening:closing-monthlyMovement;
+ const monthName=start.toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ const closingLabel=actualClosing!==null?"Actual closing balance":"Estimated closing balance";
+ const openingLabel=actualOpening!==null?"Opening balance (previous month closing)":"Estimated opening balance";
+ const expenseRows=Object.entries(expenses).sort((a,b)=>b[1]-a[1]);
+ output.innerHTML=`
+  <div class="summary" style="margin-bottom:10px">
+   <div><span class="muted">${openingLabel}</span><strong>${money(opening)}</strong></div>
+   <div><span class="muted">Salary received</span><strong class="green">${money(salary)}</strong></div>
+  </div>
+  <div class="insight-box">
+   <div class="insight-label">Expense breakdown · ${esc(monthName)}</div>
+   ${expenseRows.length?expenseRows.map(([name,value])=>`
+    <div class="chart-detail-row"><span>${esc(name)}</span><strong class="red">${money(value)}</strong></div>
+   `).join(""):'<div class="muted" style="padding:10px 0">No expenses recorded for this month.</div>'}
+   <div class="chart-detail-row"><strong>Total expenses</strong><strong class="red">${money(expenseTotal)}</strong></div>
+  </div>
+  <div class="insight-box">
+   <div class="insight-label">${closingLabel}</div>
+   <strong>${money(closing)}</strong>
+  </div>
+  ${actualClosing===null||actualOpening===null?`<div class="muted">Estimated figures are calculated from current account balances and recorded transactions. ${year===now.getFullYear()&&monthIndex===now.getMonth()?"For the current month, closing balance is the current balance snapshot, not a month-end forecast. ":""}Save Month-End Closing in Settings to use confirmed balances for future statements.</div>`:'<div class="muted">Opening and closing balances are based on saved month-end closing records.</div>'}
+ `;
+}
+
+/* BALANCE PREFERENCES */
+function manageBalancePreferences(){
+ const selectable=activeAccounts();
+ showModal("Balance Preferences",`
+  <div class="notice">Select the accounts to include in the Home Total Balance. This does not change individual account balances or transactions. Lend is always excluded.</div>
+  <form id="balancePreferencesForm">
+   ${selectable.map(a=>`
+    <label style="display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--text)">
+     <input type="checkbox" name="balanceAccount" value="${esc(a.id)}" ${data.balancePreferences[a.id]!==false?"checked":""} style="width:19px;height:19px;margin:0;accent-color:var(--blue)">
+     <span>${esc(a.name)}</span>
+    </label>
+   `).join("")}
+   <div class="form-actions">
+    <button type="button" class="secondary" onclick="closeModal()">Cancel</button>
+    <button class="primary">Save Preferences</button>
+   </div>
+  </form>
+ `);
+ document.getElementById("balancePreferencesForm").onsubmit=e=>{
+  e.preventDefault();
+  const selected=[...document.querySelectorAll('input[name="balanceAccount"]:checked')].map(x=>x.value);
+  selectable.forEach(a=>{data.balancePreferences[a.id]=selected.includes(a.id)});
+  save();
+  closeModal();
+ };
+}
+
 /* MANAGE ACCOUNTS */
 function manageAccounts(){
  showModal("Manage Accounts",`
@@ -1547,10 +1688,21 @@ function renderAll(){
  renderTransactions();
  renderLoans();
  renderCharts();
+ renderMonthlyStatement();
 }
 document.getElementById("todayLabel").textContent=
  new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 renderAll();
+</script>
+<script>
+// Register the offline service worker when hosted over HTTPS (GitHub Pages).
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("My Wallet offline setup could not be registered:", error);
+    });
+  });
+}
 </script>
 </body>
 </html>

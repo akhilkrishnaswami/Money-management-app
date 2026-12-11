@@ -1,0 +1,28 @@
+
+{
+  "id": "/Money-management-app/",
+    "name": "My Wallet",
+      "short_name": "My Wallet",
+        "description": "Personal money management app",
+          "start_url": "/Money-management-app/",
+            "scope": "/Money-management-app/",
+              "display": "standalone",
+                "orientation": "portrait",
+                  "background_color": "#091326",
+                    "theme_color": "#091326",
+                      "icons": [
+                          {
+                                "src": "/Money-management-app/icons/icon-192.png",
+                                      "sizes": "192x192",
+                                            "type": "image/png",
+                                                  "purpose": "any"
+                                                      },
+                                                          {
+                                                                "src": "/Money-management-app/icons/icon-512.png",
+                                                                      "sizes": "512x512",
+                                                                            "type": "image/png",
+                                                                                  "purpose": "any"
+                                                                                      }
+                                                                                        ]
+                                                                                        }
+                                                                                        
